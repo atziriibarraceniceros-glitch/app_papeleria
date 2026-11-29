@@ -1,24 +1,42 @@
-import '../screens/profile_screen.dart';
-import '../screens/security_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../constants/colors.dart';
-import '../screens/notifications_screen.dart';
 
 class ProfileDrawer extends StatelessWidget {
   const ProfileDrawer({super.key});
 
+  Future<void> _cerrarSesion(BuildContext context) async {
+    try {
+      await Supabase.instance.client.auth.signOut();
+      if (context.mounted) {
+        Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al cerrar sesión: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final user = Supabase.instance.client.auth.currentUser;
+    final email = user?.email ?? 'usuario@papelnova.com';
+    final nombre = user?.userMetadata?['nombre']?.toString() ??
+        email.split('@').first;
+
     return Drawer(
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.horizontal(left: Radius.circular(24)),
       ),
       child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -33,26 +51,25 @@ class ProfileDrawer extends StatelessWidget {
                   ),
                   IconButton(
                     icon: const Icon(Icons.close, color: PastelColors.textMuted),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Container(
-                width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: PastelColors.lavenderLight.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(20),
+                  color: PastelColors.lavenderLight.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(22),
                 ),
                 child: Column(
                   children: [
                     Stack(
                       children: [
                         const CircleAvatar(
-                          radius: 38,
+                          radius: 36,
                           backgroundColor: PastelColors.lavenderPrimary,
-                          child: Icon(Icons.person, size: 44, color: Colors.white),
+                          child: Icon(Icons.person, size: 40, color: Colors.white),
                         ),
                         Positioned(
                           right: 2,
@@ -70,74 +87,88 @@ class ProfileDrawer extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Joselyn Rivas',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: PastelColors.textDark),
+                    Text(
+                      nombre,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: PastelColors.textDark,
+                      ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'americajosselyn04@gmail.com',
-                      style: TextStyle(fontSize: 13, color: PastelColors.textMuted),
+                    Text(
+                      email,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: PastelColors.textMuted,
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.center,
                       children: [
-                        _buildBadge('Administrador', PastelColors.lavenderLight, PastelColors.lavenderPrimary),
-                        const SizedBox(width: 8),
-                        _buildBadge('Sucursal Matriz', PastelColors.peachLight, PastelColors.peachWarning),
+                        _buildBadge(
+                          'Administrador',
+                          PastelColors.lavenderLight,
+                          PastelColors.lavenderPrimary,
+                        ),
+                        _buildBadge(
+                          'Sucursal Matriz',
+                          PastelColors.peachLight,
+                          PastelColors.peachWarning,
+                        ),
                       ],
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-              
-              // 1. MI PERFIL
-              _buildDrawerOption(Icons.person_outline, 'Mi Perfil', () {
-                Navigator.pop(context); // Cierra el menú lateral
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const ProfileScreen()),
-                );
-              }),
-
-             // 2. SEGURIDAD Y CONTRASEÑA
-              _buildDrawerOption(Icons.lock_outline, 'Seguridad y Contraseña', () {
-                Navigator.pop(context); // Cierra el menú lateral
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (context) => const SecurityScreen()),
-                );
-              }),
-
-              // 3. NOTIFICACIONES Y ALERTAS
-              _buildDrawerOption(
-               Icons.notifications_none, 
-               'Notificaciones y Alertas', 
-                () {
-              Navigator.pop(context);
-              Navigator.push(
-               context,
-              MaterialPageRoute(builder: (context) => const NotificationsScreen()),
-    );
-  },
-),
-             
-              
-              // 4. CERRAR SESIÓN
-              ElevatedButton.icon(
-                onPressed: () {
+              const SizedBox(height: 20),
+              _buildMenuItem(
+                icon: Icons.person_outline,
+                title: 'Mi Perfil',
+                onTap: () {
                   Navigator.pop(context);
-                  Navigator.pushReplacementNamed(context, '/login');
+                  Navigator.pushNamed(context, '/profile');
                 },
-                icon: const Icon(Icons.logout, color: PastelColors.coralDanger),
-                label: const Text('Cerrar Sesión', style: TextStyle(color: PastelColors.coralDanger, fontWeight: FontWeight.bold)),
+              ),
+              _buildMenuItem(
+                icon: Icons.lock_outline,
+                title: 'Seguridad y Contraseña',
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.pushNamed(context, '/security');
+                },
+              ),
+              _buildMenuItem(
+                icon: Icons.notifications_none,
+                title: 'Notificaciones y Alertas',
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.pushNamed(context, '/notifications');
+                },
+              ),
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: () => _cerrarSesion(context),
+                icon: const Icon(Icons.logout, size: 18),
+                label: const Text(
+                  'Cerrar Sesión',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: PastelColors.coralLight,
+                  foregroundColor: PastelColors.coralDanger,
                   elevation: 0,
-                  minimumSize: const Size(double.infinity, 50),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
               ),
             ],
@@ -147,20 +178,45 @@ class ProfileDrawer extends StatelessWidget {
     );
   }
 
-  Widget _buildBadge(String text, Color bg, Color textCol) {
+  Widget _buildBadge(String text, Color bg, Color fg) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-      child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: textCol)),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: fg,
+        ),
+      ),
     );
   }
 
-  Widget _buildDrawerOption(IconData icon, String title, VoidCallback onTap) {
+  Widget _buildMenuItem({
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+  }) {
     return ListTile(
-      contentPadding: EdgeInsets.zero,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
       leading: Icon(icon, color: PastelColors.lavenderPrimary),
-      title: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: PastelColors.textDark)),
-      trailing: const Icon(Icons.chevron_right, size: 18, color: PastelColors.textMuted),
+      title: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: PastelColors.textDark,
+        ),
+      ),
+      trailing: const Icon(
+        Icons.chevron_right,
+        size: 18,
+        color: PastelColors.textMuted,
+      ),
       onTap: onTap,
     );
   }

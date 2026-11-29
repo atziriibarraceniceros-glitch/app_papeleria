@@ -1,10 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'constants/colors.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_navigation_screen.dart';
 import 'screens/create_product_screen.dart';
 
-void main() => runApp(const PapelnovaApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Supabase.initialize(
+    url: 'https://lxjvnitqqamunnawykjm.supabase.co',
+    anonKey: 'sb_publishable_lETzfMvlg17Kbs26ssJ0VQ_LBYRlbnd',
+  );
+
+  runApp(const PapelnovaApp());
+}
 
 class PapelnovaApp extends StatelessWidget {
   const PapelnovaApp({super.key});
